@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>TradeX • Virtual Stock Trading Simulator</title>
+  <!-- Font Awesome 6 (icons) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- TradingView Lightweight Charts -->
+  <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --text-secondary: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --border: #e2e8f0;
+      --shadow: 0 2px 8px rgba(0,0,0,0.04);
+      --sidebar-width: 260px;
+    }
+    body.dark {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --text: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --border: #334155;
+      --shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 1.5rem 1rem;
+      box-shadow: var(--shadow);
+      z-index: 10;
+    }
+    .logo {
+      font-size: 1.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 2rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .nav-links {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      flex: 1;
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.7rem 1rem;
+      border-radius: 0.5rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+    .nav-item i { width: 1.25rem; text-align: center; }
+    .nav-item.active, .nav-item:hover {
+      background: var(--accent);
+      color: white;
+    }
+    .user-section {
+      margin-top: auto;
+      border-top: 1px solid var(--border);
+      padding-top: 1rem;
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+    .theme-toggle {
+      background: var(--border);
+      border: none;
+      color: var(--text);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      font-size: 0.9rem;
+      font-weight: 500;
+    }
+    /* Main */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+    }
+    .page {
+      display: none;
+      animation: fade 0.3s ease;
+    }
+    .page.active { display: block; }
+    @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .card {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .stat-label { font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.25rem; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; }
+    .green { color: var(--green); }
+    .red { color: var(--red); }
+
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 0.5rem 1.2rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.9rem;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .btn-outline:hover { background: rgba(37,99,235,0.1); }
+    .btn-danger { background: var(--red); }
+    .btn-danger:hover { background: #b91c1c; }
+
+    input, select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 0.4rem;
+      padding: 0.6rem 0.8rem;
+      color: var(--text);
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    input:focus { outline: 2px solid var(--accent); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      padding: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 0.85rem;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .search-bar {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .watchlist-star { cursor: pointer; color: var(--text-secondary); margin-right: 0.5rem; }
+    .watchlist-star.active { color: #f59e0b; }
+    .price-up { color: var(--green); }
+    .price-down { color: var(--red); }
+    .chart-container { width: 100%; height: 400px; }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border); padding: 1rem; }
+      .main { padding: 1rem; }
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      justify-content: center;
+      align-items: center;
+      z-index: 100;
+    }
+    .modal.active { display: flex; }
+    .modal-content {
+      background: var(--surface);
+      border-radius: 1rem;
+      padding: 2rem;
+      width: 90%;
+      max-width: 500px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="logo"><i class="fas fa-chart-line"></i> TradeX</div>
+    <nav class="nav-links">
+      <div class="nav-item active" data-page="dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</div>
+      <div class="nav-item" data-page="markets"><i class="fas fa-store"></i> Markets</div>
+      <div class="nav-item" data-page="portfolio"><i class="fas fa-briefcase"></i> Portfolio</div>
+      <div class="nav-item" data-page="transactions"><i class="fas fa-history"></i> Transactions</div>
+      <div class="nav-item" data-page="watchlist"><i class="fas fa-star"></i> Watchlist</div>
+    </nav>
+    <div class="user-section">
+      <div class="user-info" id="displayUsername"><i class="fas fa-user-circle"></i> Guest</div>
+      <button class="theme-toggle" id="themeToggle"><i class="fas fa-moon"></i> Dark Mode</button>
+      <button class="btn btn-outline" style="margin-top:0.5rem; width:100%;" id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Dashboard Page -->
+    <section class="page active" id="dashboard">
+      <h2 style="margin-bottom:1rem;">Dashboard</h2>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-label">Cash Balance</div><div class="stat-value" id="dashCash">$100,000.00</div></div>
+        <div class="stat-card"><div class="stat-label">Portfolio Value</div><div class="stat-value" id="dashPortValue">$0.00</div></div>
+        <div class="stat-card"><div class="stat-label">Total P&L</div><div class="stat-value" id="dashPnL">$0.00</div></div>
+      </div>
+      <div class="card">
+        <h3>Market Overview</h3>
+        <div id="marketOverview" style="margin-top:1rem;"></div>
+      </div>
+    </section>
+
+    <!-- Markets Page -->
+    <section class="page" id="markets">
+      <h2 style="margin-bottom:1rem;">Markets</h2>
+      <div class="search-bar">
+        <input type="text" id="marketSearch" placeholder="Search symbol or name...">
+      </div>
+      <div class="card" style="overflow-x:auto;">
+        <table id="marketTable">
+          <thead><tr><th></th><th>Symbol</th><th>Name</th><th>Price</th><th>Change</th><th>Trade</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Portfolio Page -->
+    <section class="page" id="portfolio">
+      <h2 style="margin-bottom:1rem;">Your Portfolio</h2>
+      <div class="card" style="overflow-x:auto;">
+        <table id="portfolioTable">
+          <thead><tr><th>Symbol</th><th>Shares</th><th>Avg Cost</th><th>Current Price</th><th>Market Value</th><th>P&L</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Transactions Page -->
+    <section class="page" id="transactions">
+      <h2 style="margin-bottom:1rem;">Transaction History</h2>
+      <div class="card" style="overflow-x:auto;">
+        <table id="transactionTable">
+          <thead><tr><th>Date</th><th>Type</th><th>Symbol</th><th>Shares</th><th>Price</th><th>Total</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Watchlist Page -->
+    <section class="page" id="watchlist">
+      <h2 style="margin-bottom:1rem;">Watchlist</h2>
+      <div class="card" id="watchlistContainer">
+        <p id="emptyWatchlist">No stocks in watchlist. Go to Markets and click the star.</p>
+        <table id="watchlistTable" style="display:none;">
+          <thead><tr><th>Symbol</th><th>Name</th><th>Price</th><th>Change</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Trade Modal -->
+  <div class="modal" id="tradeModal">
+    <div class="modal-content">
+      <h3 id="tradeModalTitle">Trade AAPL</h3>
+      <p>Current Price: <strong id="tradePrice">$0.00</strong></p>
+      <div style="margin:1rem 0;">
+        <label>Quantity</label>
+        <input type="number" id="tradeQty" min="1" value="1" step="1">
+      </div>
+      <p>Total: <strong id="tradeTotal">$0.00</strong></p>
+      <div style="display:flex; gap:1rem; margin-top:1rem;">
+        <button class="btn" id="buyBtn"><i class="fas fa-cart-plus"></i> Buy</button>
+        <button class="btn btn-danger" id="sellBtn"><i class="fas fa-arrow-down"></i> Sell</button>
+        <button class="btn btn-outline" id="closeModal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- APP STATE ----------
+    const DEFAULT_STOCKS = [
+      { symbol: 'AAPL', name: 'Apple Inc.', price: 178.50 },
+      { symbol: 'GOOGL', name: 'Alphabet Inc.', price: 141.20 },
+      { symbol: 'MSFT', name: 'Microsoft Corp.', price: 335.40 },
+      { symbol: 'AMZN', name: 'Amazon.com Inc.', price: 130.80 },
+      { symbol: 'TSLA', name: 'Tesla Inc.', price: 245.10 },
+      { symbol: 'META', name: 'Meta Platforms', price: 315.70 },
+      { symbol: 'NVDA', name: 'NVIDIA Corp.', price: 450.30 },
+      { symbol: 'NFLX', name: 'Netflix Inc.', price: 420.65 },
+      { symbol: 'DIS', name: 'Walt Disney Co.', price: 88.90 },
+      { symbol: 'JPM', name: 'JPMorgan Chase', price: 148.30 }
+    ];
+
+    // User state
+    let currentUser = null;           // { username, cash, portfolio: {symbol: {shares, avgCost}}, transactions: [], watchlist: [] }
+    let stocks = JSON.parse(JSON.stringify(DEFAULT_STOCKS)); // current prices (mutated by simulation)
+    let stockInterval = null;
+
+    // ---------- LOCAL STORAGE ----------
+    function saveUsers(users) { localStorage.setItem('tradex_users', JSON.stringify(users)); }
+    function loadUsers() { return JSON.parse(localStorage.getItem('tradex_users') || '{}'); }
+    function saveCurrentUser() {
+      if (!currentUser) return;
+      const users = loadUsers();
+      users[currentUser.username] = {
+        cash: currentUser.cash,
+        portfolio: currentUser.portfolio,
+        transactions: currentUser.transactions,
+        watchlist: currentUser.watchlist
+      };
+      saveUsers(users);
+    }
+
+    // ---------- SIMULATION ENGINE ----------
+    function randomWalk(price) {
+      const change = (Math.random() - 0.48) * price * 0.002; // small drift
+      return Math.max(price + change, 0.01);
+    }
+
+    function updateStockPrices() {
+      stocks.forEach(stock => {
+        stock.price = randomWalk(stock.price);
+      });
+      if (currentUser) refreshUI();
+    }
+
+    function startSimulation() {
+      if (stockInterval) clearInterval(stockInterval);
+      stockInterval = setInterval(updateStockPrices, 2000); // update every 2 sec
+    }
+
+    // ---------- UI HELPERS ----------
+    function formatCurrency(val) { return '$' + val.toFixed(2); }
+    function getStock(symbol) { return stocks.find(s => s.symbol === symbol); }
+    function getPortfolioValue() {
+      if (!currentUser) return 0;
+      let total = 0;
+      for (let [sym, holding] of Object.entries(currentUser.portfolio)) {
+        const stock = getStock(sym);
+        if (stock) total += stock.price * holding.shares;
+      }
+      return total;
+    }
+    function getTotalPnL() {
+      if (!currentUser) return 0;
+      let pnl = 0;
+      for (let [sym, holding] of Object.entries(currentUser.portfolio)) {
+        const stock = getStock(sym);
+        if (stock) pnl += (stock.price - holding.avgCost) * holding.shares;
+      }
+      return pnl;
+    }
+
+    // ---------- REFRESH ALL ACTIVE PAGES ----------
+    function refreshUI() {
+      if (!currentUser) return;
+      // Dashboard
+      document.getElementById('dashCash').textContent = formatCurrency(currentUser.cash);
+      const portVal = getPortfolioValue();
+      document.getElementById('dashPortValue').textContent = formatCurrency(portVal);
+      const pnl = getTotalPnL();
+      const pnlEl = document.getElementById('dashPnL');
+      pnlEl.textContent = formatCurrency(pnl);
+      pnlEl.className = 'stat-value ' + (pnl >= 0 ? 'green' : 'red');
+      renderMarketOverview();
+      renderMarketsTable();
+      renderPortfolioTable();
+      renderTransactionTable();
+      renderWatchlistPage();
+    }
+
+    function renderMarketOverview() {
+      const container = document.getElementById('marketOverview');
+      container.innerHTML = stocks.slice(0,5).map(s => {
+        const change = (Math.random()*2 - 1).toFixed(2); // simulate daily change just for display
+        const sign = change >= 0 ? '+' : '';
+        return `<div style="display:flex; justify-content:space-between; padding:0.5rem 0; border-bottom:1px solid var(--border);">
+          <span><strong>${s.symbol}</strong> ${s.name}</span>
+          <span>${formatCurrency(s.price)} <span class="${change>=0?'price-up':'price-down'}">${sign}${change}%</span></span>
+        </div>`;
+      }).join('');
+    }
+
+    function renderMarketsTable(filter = '') {
+      const tbody = document.querySelector('#marketTable tbody');
+      const watchlist = currentUser ? currentUser.watchlist : [];
+      const filtered = stocks.filter(s => s.symbol.toLowerCase().includes(filter.toLowerCase()) || s.name.toLowerCase().includes(filter.toLowerCase()));
+      tbody.innerHTML = filtered.map(s => {
+        const isWatch = watchlist.includes(s.symbol);
+        const change = ((Math.random()*2 - 1) * 2).toFixed(2);
+        const sign = change >= 0 ? '+' : '';
+        return `<tr>
+          <td><i class="fas fa-star watchlist-star ${isWatch?'active':''}" data-symbol="${s.symbol}"></i></td>
+          <td><strong>${s.symbol}</strong></td>
+          <td>${s.name}</td>
+          <td>${formatCurrency(s.price)}</td>
+          <td class="${change>=0?'price-up':'price-down'}">${sign}${change}%</td>
+          <td><button class="btn btn-outline trade-btn" data-symbol="${s.symbol}">Trade</button></td>
+        </tr>`;
+      }).join('');
+      // Re-bind events
+      document.querySelectorAll('.watchlist-star').forEach(star => {
+        star.addEventListener('click', toggleWatchlist);
+      });
+      document.querySelectorAll('.trade-btn').forEach(btn => {
+        btn.addEventListener('click', () => openTradeModal(btn.dataset.symbol));
+      });
+    }
+
+    function renderPortfolioTable() {
+      const tbody = document.querySelector('#portfolioTable tbody');
+      if (!currentUser || Object.keys(currentUser.portfolio).length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No holdings yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = Object.entries(currentUser.portfolio).map(([sym, holding]) => {
+        const stock = getStock(sym);
+        if (!stock) return '';
+        const marketVal = stock.price * holding.shares;
+        const pnl = (stock.price - holding.avgCost) * holding.shares;
+        return `<tr>
+          <td><strong>${sym}</strong></td>
+          <td>${holding.shares}</td>
+          <td>${formatCurrency(holding.avgCost)}</td>
+          <td>${formatCurrency(stock.price)}</td>
+          <td>${formatCurrency(marketVal)}</td>
+          <td class="${pnl>=0?'green':'red'}">${formatCurrency(pnl)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderTransactionTable() {
+      const tbody = document.querySelector('#transactionTable tbody');
+      if (!currentUser || currentUser.transactions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6">No transactions yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = currentUser.transactions.slice().reverse().map(tx => {
+        return `<tr>
+          <td>${new Date(tx.date).toLocaleString()}</td>
+          <td>${tx.type}</td>
+          <td>${tx.symbol}</td>
+          <td>${tx.shares}</td>
+          <td>${formatCurrency(tx.price)}</td>
+          <td>${formatCurrency(tx.total)}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function renderWatchlistPage() {
+      const wTable = document.getElementById('watchlistTable');
+      const wTbody = wTable.querySelector('tbody');
+      const emptyMsg = document.getElementById('emptyWatchlist');
+      if (!currentUser || currentUser.watchlist.length === 0) {
+        wTable.style.display = 'none';
+        emptyMsg.style.display = 'block';
+        return;
+      }
+      wTable.style.display = 'table';
+      emptyMsg.style.display = 'none';
+      wTbody.innerHTML = currentUser.watchlist.map(sym => {
+        const stock = getStock(sym);
+        if (!stock) return '';
+        const change = ((Math.random()*2 - 1) * 2).toFixed(2);
+        const sign = change >= 0 ? '+' : '';
+        return `<tr>
+          <td><strong>${stock.symbol}</strong></td>
+          <td>${stock.name}</td>
+          <td>${formatCurrency(stock.price)}</td>
+          <td class="${change>=0?'price-up':'price-down'}">${sign}${change}%</td>
+        </tr>`;
+      }).join('');
+    }
+
+    function toggleWatchlist(e) {
+      if (!currentUser) return alert('Please login first.');
+      const symbol = e.target.dataset.symbol;
+      const idx = currentUser.watchlist.indexOf(symbol);
+      if (idx > -1) currentUser.watchlist.splice(idx, 1);
+      else currentUser.watchlist.push(symbol);
+      saveCurrentUser();
+      refreshUI();
+    }
+
+    // ---------- TRADE MODAL ----------
+    let tradeSymbol = null;
+    function openTradeModal(symbol) {
+      if (!currentUser) return alert('Login required.');
+      tradeSymbol = symbol;
+      const stock = getStock(symbol);
+      document.getElementById('tradeModalTitle').textContent = `Trade ${stock.symbol} - ${stock.name}`;
+      document.getElementById('tradePrice').textContent = formatCurrency(stock.price);
+      document.getElementById('tradeQty').value = 1;
+      updateTradeTotal();
+      document.getElementById('tradeModal').classList.add('active');
+    }
+
+    function updateTradeTotal() {
+      const qty = parseInt(document.getElementById('tradeQty').value) || 0;
+      const stock = getStock(tradeSymbol);
+      const total = stock.price * qty;
+      document.getElementById('tradeTotal').textContent = formatCurrency(total);
+    }
+
+    document.getElementById('tradeQty').addEventListener('input', updateTradeTotal);
+    document.getElementById('closeModal').addEventListener('click', () => {
+      document.getElementById('tradeModal').classList.remove('active');
+    });
+
+    document.getElementById('buyBtn').addEventListener('click', () => executeTrade('BUY'));
+    document.getElementById('sellBtn').addEventListener('click', () => executeTrade('SELL'));
+
+    function executeTrade(type) {
+      const qty = parseInt(document.getElementById('tradeQty').value);
+      if (!qty || qty <= 0) return alert('Invalid quantity');
+      const stock = getStock(tradeSymbol);
+      const total = stock.price * qty;
+      if (type === 'BUY') {
+        if (currentUser.cash < total) return alert('Insufficient cash.');
+        currentUser.cash -= total;
+        if (!currentUser.portfolio[tradeSymbol]) {
+          currentUser.portfolio[tradeSymbol] = { shares: qty, avgCost: stock.price };
+        } else {
+          const holding = currentUser.portfolio[tradeSymbol];
+          const totalCost = holding.shares * holding.avgCost + total;
+          holding.shares += qty;
+          holding.avgCost = totalCost / holding.shares;
+        }
+      } else { // SELL
+        const holding = currentUser.portfolio[tradeSymbol];
+        if (!holding || holding.shares < qty) return alert('Not enough shares.');
+        holding.shares -= qty;
+        currentUser.cash += total;
+        if (holding.shares === 0) delete currentUser.portfolio[tradeSymbol];
+      }
+      // Log transaction
+      currentUser.transactions.push({
+        date: Date.now(),
+        type,
+        symbol: tradeSymbol,
+        shares: qty,
+        price: stock.price,
+        total
+      });
+      saveCurrentUser();
+      document.getElementById('tradeModal').classList.remove('active');
+      refreshUI();
+    }
+
+    // ---------- AUTH (simple localStorage) ----------
+    function login(username) {
+      const users = loadUsers();
+      if (!users[username]) {
+        // register new user with 100k cash
+        users[username] = { cash: 100000, portfolio: {}, transactions: [], watchlist: [] };
+        saveUsers(users);
+      }
+      const data = users[username];
+      currentUser = {
+        username,
+        cash: data.cash,
+        portfolio: data.portfolio || {},
+        transactions: data.transactions || [],
+        watchlist: data.watchlist || []
+      };
+      document.getElementById('displayUsername').innerHTML = `<i class="fas fa-user-circle"></i> ${username}`;
+      refreshUI();
+    }
+
+    function logout() {
+      currentUser = null;
+      document.getElementById('displayUsername').innerHTML = '<i class="fas fa-user-circle"></i> Guest';
+      saveCurrentUser(); // ensure last state saved
+      refreshUI();
+      // Show login prompt
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('dashboard').classList.add('active');
+      alert('Logged out. Refresh to login as different user.');
+    }
+
+    // ---------- PAGE NAVIGATION ----------
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+        const pageId = item.dataset.page;
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        if (currentUser) refreshUI();
+      });
+    });
+
+    // ---------- THEME TOGGLE ----------
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      const icon = themeToggle.querySelector('i');
+      if (document.body.classList.contains('dark')) {
+        icon.className = 'fas fa-sun';
+        themeToggle.innerHTML = '<i class="fas fa-sun"></i> Light Mode';
+      } else {
+        icon.className = 'fas fa-moon';
+        themeToggle.innerHTML = '<i class="fas fa-moon"></i> Dark Mode';
+      }
+    });
+
+    // ---------- SEARCH ----------
+    document.getElementById('marketSearch').addEventListener('input', (e) => {
+      renderMarketsTable(e.target.value);
+    });
+
+    // ---------- LOGOUT ----------
+    document.getElementById('logoutBtn').addEventListener('click', logout);
+
+    // ---------- INITIAL BOOT ----------
+    function initApp() {
+      // Simple login prompt
+      const username = prompt('Enter username to start (creates demo account with $100,000):', 'demo');
+      if (username && username.trim()) {
+        login(username.trim());
+      } else {
+        login('demo'); // fallback
+      }
+      startSimulation();
+      refreshUI();
+      // Load watchlist star state on markets page
+      renderMarketsTable();
+    }
+
+    initApp();
+
+    // Cleanup simulation on page unload
+    window.addEventListener('beforeunload', () => {
+      if (stockInterval) clearInterval(stockInterval);
+      if (currentUser) saveCurrentUser();
+    });
+  </script>
+</body>
+</html>
